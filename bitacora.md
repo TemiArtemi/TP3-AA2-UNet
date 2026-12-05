@@ -38,9 +38,9 @@ El cuaderno `nb-09-U-net.ipynb` del profesor se mantiene como referencia de arqu
 
 - Se conservó la salida directa y `MSELoss` del código de referencia; la predicción ahora aplica umbral 0,5 a la salida directa.
 - Dispositivo: CUDA en NVIDIA GeForce RTX 2060. Parámetros de la U-Net base: 31.043.521.
-- Métricas corregidas de la última ejecución, facilitadas por el usuario: `money_005` Dice/IoU 0,9736/0,9486; `money_006` 0,9918/0,9838; `money_007` 0,9874/0,9751; `money_008` 0,9663/0,9348. Global: 0,9756/0,9524.
-- La segmentación es buena y consistente en las cuatro muestras de test.
-- Las cifras anteriores que aparecían en salidas antiguas del notebook eran obsoletas y quedan sustituidas por estas.
+- Primera ejecución tras corregir `money_008`: Dice/IoU global 0,9756/0,9524.
+- Reejecución de referencia: `money_005` 0,9801/0,9610; `money_006` 0,9925/0,9851; `money_007` 0,9936/0,9873; `money_008` 0,9758/0,9527. Global: 0,9825/0,9655.
+- La reejecución completó 200 épocas y terminó con pérdida train 0,000731. La segmentación es buena y consistente en las cuatro muestras.
 - La superposición corregida dibuja únicamente los píxeles positivos.
 - No se añade early stopping por ahora: no hay un conjunto de validación suficiente y usar test para detener el entrenamiento contaminaría la comparación.
 
@@ -57,7 +57,7 @@ El cuaderno `nb-09-U-net.ipynb` del profesor se mantiene como referencia de arqu
 - El cuaderno imprime el número de parámetros y calcula Dice e IoU por imagen y globales.
 - El cuaderno no contiene comentarios dentro del código; las explicaciones están en celdas Markdown.
 - El punto 2 prueba escalas 0,75, 0,5 y 0,25 en una celda; conserva `model` y crea los modelos reducidos en `model_reducido`, sin reiniciar el kernel ni las semillas.
-- El punto 3 quita las conexiones *skip* progresivamente mediante `SKIP_CONNECTIONS`.
+- El punto 3 parte de la base con cuatro conexiones y evalúa variantes con 3, 2, 1 y 0 conexiones activas. La celda conserva `model` y no reinicia el kernel ni las semillas.
 - Se retiraron las salidas antiguas de instalación y el checkpoint `.pth`; los pesos no son necesarios para reproducir el entrenamiento.
 - `README.md` describe el entorno de forma genérica para los colaboradores, con instalación CPU o CUDA.
 
@@ -65,15 +65,25 @@ El cuaderno `nb-09-U-net.ipynb` del profesor se mantiene como referencia de arqu
 
 | Experimento | Escala/canales | Skip connections | Parámetros | Dice test | IoU test | Observaciones |
 |---|---|---|---:|---:|---:|---|
-| U-Net base corregida | 1.0 / 64-128-256-512-1024 | Todas | 31.043.521 | 0,9756 | 0,9524 | Métricas actualizadas; buen resultado en las cuatro imágenes |
-| Reducción de canales | 0.75 / 48-96-192-384-768 | Todas | 17.465.809 | Pendiente | Pendiente | Pendiente |
-| Reducción de canales | 0.5 / 32-64-128-256-512 | Todas | 7.765.985 | Pendiente | Pendiente | Pendiente |
-| Reducción de canales | 0.25 / 16-32-64-128-256 | Todas | 1.944.049 | Pendiente | Pendiente | Pendiente |
-| Ablación *skip* | 1.0 | Pendiente por niveles | Pendiente | Pendiente | Pendiente | Pendiente |
+| U-Net base corregida | 1.0 / 64-128-256-512-1024 | Todas | 31.043.521 | 0,9825 | 0,9655 | 200 épocas; pérdida train 0,000731 |
+| Reducción de canales | 0.75 / 48-96-192-384-768 | Todas | 17.465.809 | 0,9838 | 0,9682 | Pendiente de comparar visualmente |
+| Reducción de canales | 0.5 / 32-64-128-256-512 | Todas | 7.765.985 | 0,9600 | 0,9231 | Pendiente de comparar visualmente |
+| Reducción de canales | 0.25 / 16-32-64-128-256 | Todas | 1.944.049 | 0,9854 | 0,9712 | Mejor global de esta tanda |
+| Reducción de canales | 0.125 / 8-16-32-64-128 | Todas | 487.289 | 0,9111 | 0,8367 | Degradación visible en métricas |
+| Reducción de canales | 0.0625 / 4-8-16-32-64 | Todas | 122.461 | 0,9508 | 0,9062 | Resultado no monótono |
+| Reducción de canales | 0.03125 / 2-4-8-16-32 | Todas | 30.935 | 0,9202 | 0,8521 | Resultado no monótono |
+| Reducción de canales | 0.015625 / 1-2-4-8-16 | Todas | 7.894 | 0,2418 | 0,1375 | Colapso de rendimiento |
+| Reducción de canales | 0.0078125 / 1-1-2-4-8 | Todas | 2.108 | 0,5236 | 0,3547 | Resultado no monótono |
+| Reducción de canales | 0.00390625 / 1-1-1-2-4 | Todas | 670 | 0,7647 | 0,6190 | Resultado no monótono |
+| Reducción de canales | 0.001953125 / 1-1-1-1-2 | Todas | 338 | 0,2418 | 0,1375 | Colapso de rendimiento |
+| Ablación *skip* | 1.0 | 3 conexiones | Pendiente | Pendiente | Pendiente | Pendiente |
+| Ablación *skip* | 1.0 | 2 conexiones | Pendiente | Pendiente | Pendiente | Pendiente |
+| Ablación *skip* | 1.0 | 1 conexión | Pendiente | Pendiente | Pendiente | Pendiente |
+| Ablación *skip* | 1.0 | 0 conexiones | Pendiente | Pendiente | Pendiente | Pendiente |
 
 ## Próximos pasos
 
-1. Ejecutar las tres reducciones de canales en la celda del punto 2; anotar métricas y número de parámetros.
-2. Restaurar los canales base y eliminar una conexión *skip* cada vez. El orden de `SKIP_CONNECTIONS` es `d1`, `d2`, `d3`, `d4`.
+1. Entrenar los cuatro modelos del punto 3, quitando `d4`, luego `d3`, `d2` y finalmente `d1`.
+2. Comparar Dice/IoU y la gráfica con la base; anotar resultados y número de parámetros.
 3. Comparar resultados cuantitativos y visuales, e identificar la reducción máxima que conserva una segmentación aceptable.
 4. Valorar más datos solo si hace falta reforzar la evaluación; por ahora, priorizar el estudio pedido en el enunciado.

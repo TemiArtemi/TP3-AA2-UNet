@@ -35,6 +35,6 @@ Selecciona el kernel `TP3 U-Net`. La primera celda del cuaderno muestra Python, 
 
 Abre `practica3_unet.ipynb` y ejecuta las celdas en orden. La celda de entrenamiento queda para ejecución manual. El enunciado y el cuaderno `nb-09-U-net.ipynb` del profesor se conservan como referencia.
 
-El punto 2 entrena seguidas tres redes con escalas `0.75`, `0.5` y `0.25`, e imprime parámetros, Dice e IoU por muestra y globales. La variable `model` conserva la U-Net base; cada variante se crea en `model_reducido`. El kernel y las semillas no se reinician. Después, para el punto 3, vuelve a usar los canales base y cambia progresivamente `SKIP_CONNECTIONS`, cuyos valores corresponden a `d1`, `d2`, `d3` y `d4`: `(True, True, True, True)`, `(True, True, True, False)`, `(True, True, False, False)`, `(True, False, False, False)` y `(False, False, False, False)`.
+El punto 2 entrena redes con escalas desde `0.75` hasta `0.001953125`, e imprime parámetros, Dice e IoU por muestra y globales. La variable `model` conserva la U-Net base; cada variante se crea en `model_reducido`. El kernel y las semillas no se reinician. El punto 3 usa los canales base y cambia progresivamente `SKIP_CONNECTIONS`, cuyos valores corresponden a `d1`, `d2`, `d3` y `d4`: `(True, True, True, False)`, `(True, True, False, False)`, `(True, False, False, False)` y `(False, False, False, False)`. La base con todas las conexiones se toma del punto 1.
 
 El cuaderno evalúa las cuatro imágenes de test, incluida `money_008.png`, cuya máscara ya se ha corregido.
