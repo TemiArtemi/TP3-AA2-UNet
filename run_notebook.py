@@ -1,10 +1,12 @@
 from pathlib import Path
+import sys
 
 import nbformat
 from nbclient import NotebookClient
 
 
-notebook_path = Path(__file__).with_name("practica3_unet.ipynb")
+notebook_name = sys.argv[1] if len(sys.argv) > 1 else "practica3_unet.ipynb"
+notebook_path = Path(__file__).with_name(notebook_name)
 notebook = nbformat.read(notebook_path, as_version=4)
 
 
@@ -14,7 +16,7 @@ class SavingNotebookClient(NotebookClient):
         try:
             return await super().async_execute_cell(cell, cell_index, execution_count, store_history)
         finally:
-            nbformat.write(self.nb, notebook_path)
+            nbformat.write(self.nb, str(notebook_path))
 
 
 client = SavingNotebookClient(

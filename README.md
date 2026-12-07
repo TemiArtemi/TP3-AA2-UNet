@@ -33,7 +33,11 @@ Selecciona el kernel `TP3 U-Net`. La primera celda del cuaderno muestra Python, 
 
 ## Ejecutar la práctica
 
-Ejecuta `python run_notebook.py` para ejecutar `practica3_unet.ipynb` en orden y guardar el cuaderno después de cada celda de código. El enunciado y el cuaderno `nb-09-U-net.ipynb` del profesor se conservan como referencia.
+Ejecuta `python run_notebook.py` para ejecutar `practica3_unet.ipynb` en orden y guardar el cuaderno después de cada celda de código. La segunda parte se ejecuta con `python run_notebook.py practica3_unet_sand_coins.ipynb`. El enunciado y el cuaderno `nb-09-U-net.ipynb` del profesor se conservan como referencia.
+
+## Dataset externo
+
+La segunda parte usa [Labeled Images of Sand and Coins v2](https://doi.org/10.5281/zenodo.6232246), con licencia CC BY 4.0. El dataset no se versiona. Descarga `images.zip` y `masks.zip` desde Zenodo y extrae ambos en `data/sand_coins_v2/`, de modo que queden `data/sand_coins_v2/images/` y `data/sand_coins_v2/masks/`. El cuaderno usa una partición fija 80/20 y evalúa siete variantes seleccionadas en la primera parte.
 
 El punto 2 reduce los canales hasta la primera configuración con Dice global cero. La gráfica muestra el porcentaje entero de canales conservados respecto a la U-Net base. El punto 3 evalúa las 16 combinaciones de `d1`, `d2`, `d3` y `d4`; `(1, 1, 1, 1)` corresponde a la base, y el gráfico compara Dice e IoU con barras. El punto 4 combina la mayor reducción y la ablación de conexiones que mantienen ambas métricas a menos de 0,02 de la base, y las compara por separado y juntas. Las visualizaciones adicionales usan `money_008` para mostrar el mismo caso difícil en los modelos destacados.
 
