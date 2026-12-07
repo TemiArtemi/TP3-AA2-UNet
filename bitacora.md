@@ -39,10 +39,13 @@ El cuaderno `nb-09-U-net.ipynb` del profesor se mantiene como referencia de arqu
 - Se conservó la salida directa y `MSELoss` del código de referencia; la predicción ahora aplica umbral 0,5 a la salida directa.
 - Dispositivo: CUDA en NVIDIA GeForce RTX 2060. Parámetros de la U-Net base: 31.043.521.
 - Primera ejecución tras corregir `money_008`: Dice/IoU global 0,9756/0,9524.
-- Reejecución de referencia: `money_005` 0,9801/0,9610; `money_006` 0,9925/0,9851; `money_007` 0,9936/0,9873; `money_008` 0,9758/0,9527. Global: 0,9825/0,9655.
+- Última reejecución de referencia: `money_005` 0,9872/0,9747; `money_006` 0,9962/0,9924; `money_007` 0,9964/0,9928; `money_008` 0,9788/0,9585. Global: 0,9862/0,9728.
 - La reejecución completó 200 épocas y terminó con pérdida train 0,000731. La segmentación es buena y consistente en las cuatro muestras.
 - La superposición corregida dibuja únicamente los píxeles positivos.
 - No se añade early stopping por ahora: no hay un conjunto de validación suficiente y usar test para detener el entrenamiento contaminaría la comparación.
+- Las métricas de reducción y de *skip* no son estrictamente monótonas. Cada variante se entrenó una vez, con inicializaciones y orden de lotes distintos; con cuatro imágenes por partición, las diferencias pequeñas son ruidosas.
+- El IoU cero de la base en la gráfica de *skip* era un error de variable compartida: el bucle de anotación de la gráfica de canales sobrescribía `iou` con el IoU de la última reducción. Se conserva `base_iou` y se usan nombres distintos en la gráfica.
+- La gráfica de canales ahora incluye la base y ordena de más a menos parámetros; la de *skip* ordena desde cero conexiones eliminadas hasta todas eliminadas.
 
 ## Datasets adicionales investigados
 
@@ -52,38 +55,79 @@ El cuaderno `nb-09-U-net.ipynb` del profesor se mantiene como referencia de arqu
 
 ## Cambios actuales en el cuaderno
 
-- Se mantuvo la estructura del profesor: bloques de dos convoluciones, *encoder*, *decoder*, *skip connections* y convolución final de un canal.
-- Se usa vecino más cercano al redimensionar máscaras, para mantener las etiquetas binarias.
-- El cuaderno imprime el número de parámetros y calcula Dice e IoU por imagen y globales.
-- El cuaderno no contiene comentarios dentro del código; las explicaciones están en celdas Markdown.
-- El punto 2 prueba escalas 0,75, 0,5 y 0,25 en una celda; conserva `model` y crea los modelos reducidos en `model_reducido`, sin reiniciar el kernel ni las semillas.
-- El punto 3 parte de la base con cuatro conexiones y evalúa variantes con 3, 2, 1 y 0 conexiones activas. La celda conserva `model` y no reinicia el kernel ni las semillas.
-- Se retiraron las salidas antiguas de instalación y el checkpoint `.pth`; los pesos no son necesarios para reproducir el entrenamiento.
-- `README.md` describe el entorno de forma genérica para los colaboradores, con instalación CPU o CUDA.
+- Se conserva la estructura del cuaderno del profesor: bloques de dos convoluciones, *encoder*, *decoder*, *skip connections* y salida de un canal. La normalización por lotes sigue presente.
+- Las máscaras se redimensionan con vecino más cercano. El cuaderno calcula Dice e IoU por muestra y globales, y conserva las visualizaciones de imágenes reales y predicciones.
+- El punto 2 reduce canales y expresa el porcentaje respecto a la base. El código corregido detiene la siguiente ejecución cuando no se predice ningún píxel positivo.
+- El punto 3 presenta las 16 combinaciones de `d1`, `d2`, `d3` y `d4`; la base `(1, 1, 1, 1)` se reutiliza como referencia.
+- El punto 4 compara la base, la configuración elegida de canales, la configuración elegida de *skips* y ambas juntas. Para elegir variantes se usa una tolerancia de 0,02 en Dice e IoU respecto a la base.
+- `run_notebook.py` ejecuta las celdas en orden y guarda el cuaderno tras cada celda de código. Las celdas de entrenamiento usan 200 épocas.
+- El cuaderno no contiene comentarios en el código; las explicaciones y decisiones están en celdas Markdown.
 
-## Registro de experimentos
+## Resultados de la ejecución completa
 
-| Experimento | Escala/canales | Skip connections | Parámetros | Dice test | IoU test | Observaciones |
-|---|---|---|---:|---:|---:|---|
-| U-Net base corregida | 1.0 / 64-128-256-512-1024 | Todas | 31.043.521 | 0,9825 | 0,9655 | 200 épocas; pérdida train 0,000731 |
-| Reducción de canales | 0.75 / 48-96-192-384-768 | Todas | 17.465.809 | 0,9838 | 0,9682 | Pendiente de comparar visualmente |
-| Reducción de canales | 0.5 / 32-64-128-256-512 | Todas | 7.765.985 | 0,9600 | 0,9231 | Pendiente de comparar visualmente |
-| Reducción de canales | 0.25 / 16-32-64-128-256 | Todas | 1.944.049 | 0,9854 | 0,9712 | Mejor global de esta tanda |
-| Reducción de canales | 0.125 / 8-16-32-64-128 | Todas | 487.289 | 0,9111 | 0,8367 | Degradación visible en métricas |
-| Reducción de canales | 0.0625 / 4-8-16-32-64 | Todas | 122.461 | 0,9508 | 0,9062 | Resultado no monótono |
-| Reducción de canales | 0.03125 / 2-4-8-16-32 | Todas | 30.935 | 0,9202 | 0,8521 | Resultado no monótono |
-| Reducción de canales | 0.015625 / 1-2-4-8-16 | Todas | 7.894 | 0,2418 | 0,1375 | Colapso de rendimiento |
-| Reducción de canales | 0.0078125 / 1-1-2-4-8 | Todas | 2.108 | 0,5236 | 0,3547 | Resultado no monótono |
-| Reducción de canales | 0.00390625 / 1-1-1-2-4 | Todas | 670 | 0,7647 | 0,6190 | Resultado no monótono |
-| Reducción de canales | 0.001953125 / 1-1-1-1-2 | Todas | 338 | 0,2418 | 0,1375 | Colapso de rendimiento |
-| Ablación *skip* | 1.0 | 3 conexiones | Pendiente | Pendiente | Pendiente | Pendiente |
-| Ablación *skip* | 1.0 | 2 conexiones | Pendiente | Pendiente | Pendiente | Pendiente |
-| Ablación *skip* | 1.0 | 1 conexión | Pendiente | Pendiente | Pendiente | Pendiente |
-| Ablación *skip* | 1.0 | 0 conexiones | Pendiente | Pendiente | Pendiente | Pendiente |
+Las salidas de las 37 celdas de código quedaron guardadas en el commit `4d71662` (`Conserva ejecución completa exploratoria`). La base se entrenó durante 200 épocas en CUDA sobre una NVIDIA GeForce RTX 2060; terminó con pérdida de entrenamiento 0,000945. Su resultado global fue Dice 0,9862 e IoU 0,9728.
 
-## Próximos pasos
+### Reducción de canales
 
-1. Entrenar los cuatro modelos del punto 3, quitando `d4`, luego `d3`, `d2` y finalmente `d1`.
-2. Comparar Dice/IoU y la gráfica con la base; anotar resultados y número de parámetros.
-3. Comparar resultados cuantitativos y visuales, e identificar la reducción máxima que conserva una segmentación aceptable.
-4. Valorar más datos solo si hace falta reforzar la evaluación; por ahora, priorizar el estudio pedido en el enunciado.
+| Canales respecto a la base | Canales por etapa | Parámetros | Dice test | IoU test | Interpretación |
+|---:|---|---:|---:|---:|---|
+| 100 % | 64-128-256-512-1024 | 31.043.521 | 0,9862 | 0,9728 | Base |
+| 75 % | 48-96-192-384-768 | 17.465.809 | 0,5702 | 0,3988 | Resultado atípicamente bajo |
+| 50 % | 32-64-128-256-512 | 7.765.985 | 0,9756 | 0,9524 | — |
+| 25 % | 16-32-64-128-256 | 1.944.049 | 0,9715 | 0,9446 | — |
+| 12,5 % | 8-16-32-64-128 | 487.289 | 0,9855 | 0,9713 | Mantiene puntuaciones cercanas a la base con cerca del 1,6 % de sus parámetros |
+| 6,25 % | 4-8-16-32-64 | 122.461 | 0,9454 | 0,8965 | — |
+| 3,125 % | 2-4-8-16-32 | 30.935 | 0,0000 | 0,0000 | Primera configuración sin píxeles positivos predichos; es el límite válido solicitado |
+
+Por un error en la condición de parada de esa ejecución, también se entrenaron escalas menores. Se registran para mantener trazabilidad, pero **se excluyen del análisis y de la conclusión sobre la reducción progresiva**:
+
+| Escala ejecutada después del límite | Canales | Dice test | IoU test | Nota |
+|---:|---|---:|---:|---|
+| 1,5625 % | 1-2-4-8-16 | 0,0000 | 0,0000 | Sin píxeles positivos |
+| 0,78125 % | 1-1-2-4-8 | 0,9433 | 0,8927 | Recuperación no monótona; fuera del análisis |
+| 0,390625 % | 1-1-1-2-4 | 0,3588 | 0,2186 | Fuera del análisis |
+| 0,1953125 % | 1-1-1-1-2 | 0,0000 | 0,0000 | Sin píxeles positivos; fuera del análisis |
+
+La condición se corrigió después para comprobar que la suma de píxeles predichos sea cero. Por eso las salidas guardadas todavía incluyen las cuatro escalas accidentales, aunque el código actual ya tiene el corte corregido.
+
+### Combinaciones de conexiones *skip*
+
+El orden de bits es `d1`, `d2`, `d3`, `d4`. Cada configuración se entrenó una vez; `(1, 1, 1, 1)` corresponde a la base.
+
+| Configuración | Dice test | IoU test |
+|---|---:|---:|
+| `(1, 1, 1, 1)` | 0,9862 | 0,9728 |
+| `(1, 1, 1, 0)` | 0,9853 | 0,9710 |
+| `(1, 1, 0, 1)` | 0,9883 | 0,9768 |
+| `(1, 1, 0, 0)` | 0,9754 | 0,9519 |
+| `(1, 0, 1, 1)` | 0,9822 | 0,9651 |
+| `(1, 0, 1, 0)` | 0,9891 | 0,9784 |
+| `(1, 0, 0, 1)` | 0,9613 | 0,9255 |
+| `(1, 0, 0, 0)` | 0,9394 | 0,8856 |
+| `(0, 1, 1, 1)` | 0,9858 | 0,9719 |
+| `(0, 1, 1, 0)` | 0,9824 | 0,9654 |
+| `(0, 1, 0, 1)` | 0,9900 | 0,9802 |
+| `(0, 1, 0, 0)` | 0,9876 | 0,9754 |
+| `(0, 0, 1, 1)` | 0,8094 | 0,6799 |
+| `(0, 0, 1, 0)` | 0,9869 | 0,9742 |
+| `(0, 0, 0, 1)` | 0,9809 | 0,9626 |
+| `(0, 0, 0, 0)` | 0,9696 | 0,9410 |
+
+La mejor puntuación de esta ejecución fue `(0, 1, 0, 1)` y la más baja `(0, 0, 1, 1)`. La diferencia pequeña entre la mejor configuración y la base no es suficiente para afirmar que sea una mejora reproducible.
+
+### Estudio conjunto
+
+La regla de selección aceptó una caída máxima de 0,02 en ambas métricas. Eligió canales `(8, 16, 32, 64, 128)` y *skips* `(0, 1, 0, 0)`:
+
+| Variante | Canales | *Skip* | Dice test | IoU test |
+|---|---|---|---:|---:|
+| Base | 64-128-256-512-1024 | `(1, 1, 1, 1)` | 0,9862 | 0,9728 |
+| Canales | 8-16-32-64-128 | `(1, 1, 1, 1)` | 0,9855 | 0,9713 |
+| *Skip* | 64-128-256-512-1024 | `(0, 1, 0, 0)` | 0,9876 | 0,9754 |
+| Canales + *skip* | 8-16-32-64-128 | `(0, 1, 0, 0)` | 0,2485 | 0,1419 |
+
+La combinación empeoró mucho respecto a cada cambio aislado. Es un resultado que conviene analizar visualmente, no una prueba concluyente: cada configuración se entrenó una vez y el conjunto solo tiene cuatro imágenes de test. Las puntuaciones no son monótonas y las diferencias pequeñas son especialmente inciertas.
+
+## Recomendación para completar la práctica
+
+El enunciado pide presentar la base, observarla visualmente, reducir canales progresivamente y estudiar la ablación de conexiones *skip*. El estudio conjunto es una ampliación acordada. El próximo trabajo recomendado es revisar las imágenes guardadas de `money_008` para la base, la reducción de 12,5 %, la primera predicción vacía, los extremos del estudio de *skip* y la combinación del punto 4. Después, preparar la memoria explicando que los resultados son exploratorios y separar el límite válido de canales de las cuatro escalas ejecutadas accidentalmente. No hace falta volver a entrenar todas las configuraciones para cumplir el enunciado.
