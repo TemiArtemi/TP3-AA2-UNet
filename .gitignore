@@ -3,3 +3,4 @@ __pycache__/
 .ipynb_checkpoints/
 *.pth
 data/sand_coins_v2/
+figuras

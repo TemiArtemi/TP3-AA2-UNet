@@ -5,115 +5,299 @@
 \usepackage[margin=2.2cm]{geometry}
 \usepackage{booktabs}
 \usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf}
+\renewcommand{\tablename}{Tabla}
+\graphicspath{{figuras/}}
 
-\title{Segmentación de monedas con U-Net}
-\author{}
-\date{}
+\title{Segmentación de monedas con U-Net\\[0.4em]\large Práctica 3}
+\author{Alejandro Delgado Valera \and Tomás Santana Suárez}
+\date{\textit{Aprendizaje Automático II}}
 
 \begin{document}
 \maketitle
 
+%------------------------------------------------------------------
 \section{Objetivo}
 
-Se entrenó una U-Net para segmentar monedas y se estudió el efecto de reducir canales y eliminar conexiones \textit{skip}. Como el conjunto original era muy pequeño, se hizo una segunda evaluación independiente con un dataset externo. Los resultados son exploratorios y no permiten afirmar generalización amplia.
+Entrenamos una U-Net para segmentar monedas (cada píxel, moneda o fondo) y estudiamos dos simplificaciones: reducir el número de canales y eliminar conexiones \emph{skip} entre encoder y decoder. Primero lo hacemos sobre el conjunto original (primera parte) y, como sus resultados no permiten conclusiones firmes, repetimos el estudio sobre un segundo dataset (segunda parte).
 
-\section{Modelo y entrenamiento}
+Todos los resultados proceden de los cuadernos ya ejecutados. Cada variante se entrenó una sola vez debido a la alta carga de trabajo de los entrenamientos, así que las diferencias pequeñas deben leerse con cautela.
 
-Se mantuvo la arquitectura de referencia: bloques de dos convoluciones con BatchNorm y ReLU, encoder, bottleneck, decoder con conexiones \textit{skip} y salida de un canal. Se usaron \texttt{MSELoss}, Adam con tasa de aprendizaje $10^{-3}$, \texttt{weight\_decay} $10^{-5}$ y lote de tamaño 2. La predicción binaria aplica umbral 0,5 a la salida directa. Las métricas son Dice e IoU globales sobre píxeles de test.
+%------------------------------------------------------------------
+\section{Arquitectura y entrenamiento}
 
+La red tiene un encoder de cuatro niveles, un cuello de botella y un decoder simétrico. Cada nivel usa un bloque de dos convoluciones $3\times3$ con normalización por lotes y ReLU. Las conexiones \emph{skip} pasan las características del encoder al decoder. La salida es una convolución $1\times1$ con un canal. La configuración se controla con dos tuplas: \texttt{channels} (encoder 1--4 y cuello de botella) y \texttt{skip\_connections} ($d_1$--$d_4$, con 1 si la conexión existe).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  blk/.style={draw, rounded corners=2pt, minimum width=4.2cm, minimum height=0.8cm, align=center, font=\small},
+  enc/.style={blk, fill=blue!12},
+  dec/.style={blk, fill=green!15},
+  bott/.style={blk, fill=orange!25},
+  io/.style={blk, fill=gray!15},
+  arr/.style={-{Stealth[length=2mm]}, thick},
+  skp/.style={-{Stealth[length=2mm]}, dashed, thick, red!65!black},
+  lab/.style={font=\scriptsize, inner sep=1pt}
+]
+\node[io] (in) at (0,1.6) {Entrada $3\times512\times512$};
+\node[enc] (e1) at (0,0) {Encoder 1 (64)};
+\node[enc] (e2) at (0,-1.7) {Encoder 2 (128)};
+\node[enc] (e3) at (0,-3.4) {Encoder 3 (256)};
+\node[enc] (e4) at (0,-5.1) {Encoder 4 (512)};
+\node[bott] (bn) at (3.0,-6.8) {Cuello de botella (1024)};
+\node[dec] (d1) at (6.0,-5.1) {Decoder 1 (512)};
+\node[dec] (d2) at (6.0,-3.4) {Decoder 2 (256)};
+\node[dec] (d3) at (6.0,-1.7) {Decoder 3 (128)};
+\node[dec] (d4) at (6.0,0) {Decoder 4 (64)};
+\node[io] (out) at (6.0,1.6) {Salida: Conv $1\times1$};
+\draw[arr] (in.south) -- (e1.north);
+\draw[arr] (e1.south) -- node[lab, left] {MaxPool} (e2.north);
+\draw[arr] (e2.south) -- node[lab, left] {MaxPool} (e3.north);
+\draw[arr] (e3.south) -- node[lab, left] {MaxPool} (e4.north);
+\draw[arr] (e4.south) |- (bn.west);
+\draw[arr] (bn.east) -| node[lab, below right] {UpConv} (d1.south);
+\draw[arr] (d1.north) -- node[lab, right] {UpConv} (d2.south);
+\draw[arr] (d2.north) -- node[lab, right] {UpConv} (d3.south);
+\draw[arr] (d3.north) -- node[lab, right] {UpConv} (d4.south);
+\draw[arr] (d4.north) -- (out.south);
+\draw[skp] (e1.east) -- node[lab, above] {$d_4$ ($s_1$)} (d4.west);
+\draw[skp] (e2.east) -- node[lab, above] {$d_3$ ($s_2$)} (d3.west);
+\draw[skp] (e3.east) -- node[lab, above] {$d_2$ ($s_3$)} (d2.west);
+\draw[skp] (e4.east) -- node[lab, above] {$d_1$ ($s_4$)} (d1.west);
+\end{tikzpicture}
+\caption{U-Net base. Las flechas discontinuas son las conexiones \emph{skip}. Cada bloque de encoder y decoder contiene dos convoluciones $3\times3$ con BatchNorm y ReLU. La base tiene 31.043.521 parámetros.}
+\label{fig:arquitectura}
+\end{figure}
+
+El entrenamiento usa el mismo protocolo en todas las variantes: pérdida MSE entre la salida y la máscara binaria, Adam con tasa $10^{-3}$, \texttt{weight\_decay} $10^{-5}$ y lote de tamaño 2. Se entrena un número fijo de épocas (200 en la primera parte, 100 en la segunda), sin \emph{early stopping}: no disponíamos de un conjunto de validación, y usar el test para parar contaminaría la comparación. La máscara predicha es la salida con umbral $0{,}5$.
+
+Medimos Dice e IoU globales sobre los píxeles de test, acumulando intersecciones y áreas de todas las imágenes antes de dividir. Para una misma imagen, IoU $=$ Dice$/(2-$Dice$)$.
+
+%------------------------------------------------------------------
 \section{Primera parte: conjunto original}
 
-El conjunto contiene cuatro imágenes de entrenamiento y cuatro de test, redimensionadas a $512\times512$. Con semilla 42, la U-Net base tiene 31.043.521 parámetros; tras 200 épocas obtuvo pérdida train 0,000945, Dice 0,9862 e IoU 0,9728. Por imagen, Dice/IoU fueron: \texttt{money\_005} 0,9872/0,9747; \texttt{money\_006} 0,9962/0,9924; \texttt{money\_007} 0,9964/0,9928; \texttt{money\_008} 0,9788/0,9585.
+El conjunto tiene ocho imágenes: cuatro para entrenar y cuatro para test.
+
+\subsection{Ejecución base}
+
+La base alcanza Dice global $0{,}9862$ e IoU $0{,}9728$. Las cuatro imágenes de test superan $0{,}95$ de Dice (Figura~\ref{fig:base}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{p1_base_test.png}
+\caption{Base sobre el test: imagen, máscara real, predicción y superposición de los píxeles predichos.}
+\label{fig:base}
+\end{figure}
 
 \subsection{Reducción de canales}
 
-La reducción llegó hasta la primera configuración sin píxeles positivos predichos. La escala se expresa respecto a los canales de la base.
+Aplicamos la misma escala a los cinco niveles, reduciendo progresivamente desde la base. Una reducción se considera aceptable si Dice e IoU quedan a menos de $0{,}02$ de la base. Este umbral es un criterio práctico y no un valor derivado de un análisis: una caída de dos puntos de Dice ya es visible en las predicciones, y es del orden de la separación entre las configuraciones que consideramos equivalentes a la base (entre $0{,}97$ y $0{,}99$). No medimos la variabilidad entre semillas, así que el umbral es arbitrario; por eso conviene mirar también los valores concretos. La Tabla~\ref{tab:canales} muestra las escalas del análisis.
 
-\begin{center}
+\begin{table}[H]
+\centering
 \small
-\begin{tabular}{lrrr}
+\caption{Reducción de canales (test original).}
+\label{tab:canales}
+\begin{tabular}{lrrrrl}
 \toprule
-Canales conservados & Parámetros & Dice & IoU \\
+Canales por etapa & Parámetros & \% params. & Dice & IoU & Aceptable \\
 \midrule
-100\% (base) & 31.043.521 & 0,9862 & 0,9728 \\
-75\% & 17.465.809 & 0,5702 & 0,3988 \\
-50\% & 7.765.985 & 0,9756 & 0,9524 \\
-25\% & 1.944.049 & 0,9715 & 0,9446 \\
-12,5\% & 487.289 & 0,9855 & 0,9713 \\
-6,25\% & 122.461 & 0,9454 & 0,8965 \\
-3,125\% & 30.935 & 0,0000 & 0,0000 \\
+64-128-256-512-1024 (base) & 31.043.521 & 100 & 0,9862 & 0,9728 & -- \\
+48-96-192-384-768 & 17.465.809 & 56,3 & 0,5702 & 0,3988 & No \\
+32-64-128-256-512 & 7.765.985 & 25,0 & 0,9756 & 0,9524 & No (IoU 0,0004 bajo) \\
+16-32-64-128-256 & 1.944.049 & 6,3 & 0,9715 & 0,9446 & No \\
+\textbf{8-16-32-64-128} & \textbf{487.289} & \textbf{1,6} & \textbf{0,9855} & \textbf{0,9713} & \textbf{Sí} \\
+4-8-16-32-64 & 122.461 & 0,4 & 0,9454 & 0,8965 & No \\
+2-4-8-16-32 & 30.935 & 0,1 & 0,0000 & 0,0000 & No \\
 \bottomrule
 \end{tabular}
-\end{center}
+\end{table}
 
-El resultado de 12,5\% conserva métricas próximas a la base con cerca del 1,6\% de sus parámetros. La secuencia no es monótona. Por un error en la condición de parada se entrenaron cuatro escalas aún menores; se documentan en la bitácora, pero se excluyen del análisis.
+La columna \% params no corresponde a una reducción a la mitad en cada paso. Los canales se multiplican por un factor $s$ (0,75 en el primer paso y después 0,5, 0,25, 0,125\dots), y como cada convolución tiene canales de entrada y de salida, sus parámetros se multiplican por $s^2$. Por eso $0{,}75^2=0{,}5625$, $0{,}5^2=0{,}25$ o $0{,}25^2=0{,}0625$.
 
-\subsection{Ablación de conexiones \textit{skip}}
+La reducción al 12,5\,\% mantiene el rendimiento de la base con el 1{,}6\,\% de sus parámetros. A partir de 6,25\,\% empeora y en 3,125\,\% el Dice es cero. La escala del 75\,\% da un resultado inesperadamente bajo ($0{,}57$), que no sigue una tendencia suave; con una sola ejecución no podemos explicarlo. La Figura~\ref{fig:canalesbarras} resume el conjunto.
 
-El orden de los bits es $d_1,d_2,d_3,d_4$; 1 conserva la conexión y 0 la elimina. Se probaron las 16 configuraciones.
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{p1_canales_barras.png}
+\caption{Dice e IoU globales según los canales conservados. Incluye también las escalas posteriores al primer nivel con Dice cero, que se muestran por completitud.}
+\label{fig:canalesbarras}
+\end{figure}
 
-\begin{center}
+El criterio de parada es el primer nivel con Dice cero (3,125\,\%). Los niveles siguientes se entrenaron antes de fijar ese criterio, para explorar todo el rango, y se conservan en la figura. Resulta llamativo que, tras dos niveles sin acierto (3,125\,\% y 1,5625\,\%), el 0,78\,\% vuelva a dar un Dice de $0{,}94$. Con tan pocos canales, la red puede colapsar a predecir siempre fondo, y si sale de ese estado depende de la inicialización y del orden de los lotes. Es una explicación plausible, no comprobada: con una sola ejecución no sabemos si ese resultado es estable.
+
+\subsection{Eliminación de conexiones \emph{skip}}
+
+Probamos las 16 combinaciones de $(d_1,d_2,d_3,d_4)$, donde 1 conserva la conexión. La Tabla~\ref{tab:skip} presenta los resultados.
+
+\begin{table}[H]
+\centering
 \small
-\begin{tabular}{crr@{\qquad}crr}
+\caption{Dice e IoU globales de las 16 combinaciones de conexiones \emph{skip}.}
+\label{tab:skip}
+\begin{tabular}{crrc@{\hspace{1cm}}crrc}
 \toprule
-Configuración & Dice & IoU & Configuración & Dice & IoU \\
+$(d_1,d_2,d_3,d_4)$ & Dice & IoU & Acept. & $(d_1,d_2,d_3,d_4)$ & Dice & IoU & Acept. \\
 \midrule
-\texttt{(1,1,1,1)} & 0,9862 & 0,9728 & \texttt{(0,1,1,1)} & 0,9858 & 0,9719 \\
-\texttt{(1,1,1,0)} & 0,9853 & 0,9710 & \texttt{(0,1,1,0)} & 0,9824 & 0,9654 \\
-\texttt{(1,1,0,1)} & 0,9883 & 0,9768 & \texttt{(0,1,0,1)} & 0,9900 & 0,9802 \\
-\texttt{(1,1,0,0)} & 0,9754 & 0,9519 & \texttt{(0,1,0,0)} & 0,9876 & 0,9754 \\
-\texttt{(1,0,1,1)} & 0,9822 & 0,9651 & \texttt{(0,0,1,1)} & 0,8094 & 0,6799 \\
-\texttt{(1,0,1,0)} & 0,9891 & 0,9784 & \texttt{(0,0,1,0)} & 0,9869 & 0,9742 \\
-\texttt{(1,0,0,1)} & 0,9613 & 0,9255 & \texttt{(0,0,0,1)} & 0,9809 & 0,9626 \\
-\texttt{(1,0,0,0)} & 0,9394 & 0,8856 & \texttt{(0,0,0,0)} & 0,9696 & 0,9410 \\
+(1,1,1,1) & 0,9862 & 0,9728 & Sí & (0,1,1,1) & 0,9858 & 0,9719 & Sí \\
+(1,1,1,0) & 0,9853 & 0,9710 & Sí & (0,1,1,0) & 0,9824 & 0,9654 & Sí \\
+(1,1,0,1) & 0,9883 & 0,9768 & Sí & (0,1,0,1) & \textbf{0,9900} & \textbf{0,9802} & Sí \\
+(1,1,0,0) & 0,9754 & 0,9519 & No & (0,1,0,0) & 0,9876 & 0,9754 & Sí \\
+(1,0,1,1) & 0,9822 & 0,9651 & Sí & (0,0,1,1) & 0,8094 & 0,6799 & No \\
+(1,0,1,0) & 0,9891 & 0,9784 & Sí & (0,0,1,0) & 0,9869 & 0,9742 & Sí \\
+(1,0,0,1) & 0,9613 & 0,9255 & No & (0,0,0,1) & 0,9809 & 0,9626 & Sí \\
+(1,0,0,0) & 0,9394 & 0,8856 & No & (0,0,0,0) & 0,9696 & 0,9410 & No \\
 \bottomrule
 \end{tabular}
-\end{center}
+\end{table}
 
-La mejor puntuación fue \texttt{(0,1,0,1)} y la más baja \texttt{(0,0,1,1)}. La diferencia pequeña de la mejor respecto a la base no demuestra una mejora reproducible.
+Once de las dieciséis configuraciones (incluida la base) son aceptables con la misma tolerancia. Para entender qué conexión pesa, la Tabla~\ref{tab:marginal} promedia el Dice cuando cada conexión está presente o ausente.
 
-\subsection{Canales y \textit{skip} combinados}
-
-Se eligió la reducción más intensa y la configuración con menos conexiones que mantuvieran ambas métricas a menos de 0,02 de la base: canales \texttt{(8,16,32,64,128)} y \texttt{(0,1,0,0)}. Por separado dieron Dice/IoU de 0,9855/0,9713 y 0,9876/0,9754. Juntas cayeron a 0,2485/0,1419, lo que sugiere una interacción desfavorable en este conjunto.
-
-\section{Segunda parte: Sand \& Coins v2}
-
-Se usó por separado \textit{Labeled Images of Sand and Coins v2}, publicado por Daniel Buscombe bajo licencia CC BY 4.0. El original contiene 179 imágenes y 179 máscaras. Se seleccionaron 56 imágenes visualmente similares; los nombres están en \texttt{data/sand\_coins\_v2\_selection.txt}. La selección quedó separada del conjunto original.
-
-Con semilla 42 se formó una partición 80/20: 44 imágenes de entrenamiento y 12 de test. Las imágenes y máscaras se redimensionaron a $256\times256$; las máscaras JPEG se umbralizaron a 128. Se entrenaron 100 épocas sin aumento de datos. Las siete variantes se fijaron antes de consultar el test.
-
-\begin{center}
+\begin{table}[H]
+\centering
 \small
-\begin{tabular}{lrrr}
+\caption{Dice medio con la conexión presente y ausente (8 configuraciones cada una).}
+\label{tab:marginal}
+\begin{tabular}{lrr}
 \toprule
-Variante & Parámetros & Dice & IoU \\
+Conexión & Presente & Ausente \\
 \midrule
-Base & 31.043.521 & 0,8833 & 0,7909 \\
-Canales 12,5\% & 487.289 & 0,6267 & 0,4564 \\
-Canales 3,125\% & 30.935 & 0,6413 & 0,4720 \\
-Mejor \textit{skip} previo, \texttt{(0,1,0,1)} & 28.536.769 & 0,6786 & 0,5136 \\
-Peor \textit{skip} previo, \texttt{(0,0,1,1)} & 28.094.401 & 0,8431 & 0,7288 \\
-\textit{Skip} del paso conjunto, \texttt{(0,1,0,0)} & 28.499.905 & 0,8087 & 0,6788 \\
-Canales 12,5\% + \texttt{(0,1,0,0)} & 447.545 & 0,8868 & 0,7967 \\
+$d_1$ (512 canales, $64^2$) & 0,9759 & 0,9616 \\
+$d_2$ (256 canales, $128^2$) & \textbf{0,9851} & \textbf{0,9524} \\
+$d_3$ (128 canales, $256^2$) & 0,9634 & 0,9741 \\
+$d_4$ (64 canales, $512^2$) & 0,9605 & 0,9770 \\
 \bottomrule
 \end{tabular}
-\end{center}
+\end{table}
 
-En esta segunda parte, la combinación compacta quedó cerca de la base y obtuvo la puntuación más alta, con aproximadamente el 1,4\% de sus parámetros. Las reducciones de canales aisladas rindieron peor, y los resultados de \textit{skip} no conservaron el orden observado en la primera parte.
+La conexión $d_2$ es la más importante. Eliminar $d_3$ o $d_4$ no empeora la media, lo que sugiere que en este conjunto las conexiones de mayor resolución aportan poco. La configuración $(0,0,1,1)$, que elimina las conexiones profundas $d_1$ y $d_2$, predice solo el contorno de las monedas (Figura~\ref{fig:skipbarras}). Cabe señalar que la diferencia entre la mejor configuración $(0,1,0,1)$ y la base es de $0{,}004$ en Dice, demasiado pequeña para afirmar una mejora.
 
-\section{Conclusión}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{p1_skip_barras.png}
+\caption{Dice e IoU globales de las 16 combinaciones de conexiones \emph{skip}.}
+\label{fig:skipbarras}
+\end{figure}
 
-El conjunto original fue demasiado pequeño para sacar conclusiones estables: hubo resultados muy irregulares y solo cuatro imágenes de test. El segundo conjunto aporta una evaluación independiente, pero usa un subconjunto filtrado de 56 imágenes y solo 12 muestras de test. Los resultados siguen siendo exploratorios y no permiten generalizar. Los cuadernos del proyecto son:
+Las conexiones no pesan igual porque transmiten información distinta. Las de baja resolución ($d_1$, $d_2$) tienen muchos canales y contexto semántico: indican que una región entera es moneda. Sin ellas, el decoder reconstruye los bordes pero no el interior, como muestra la configuración $(0,0,1,1)$. Las de alta resolución ($d_3$, $d_4$) aportan detalle de borde, pero en estas imágenes el propio decoder recupera buena parte de ese detalle, por lo que eliminarlas apenas afecta. Es una interpretación razonable de los resultados, no comprobada.
 
+Estos resultados muestran que la primera parte no basta para generalizar. Con un solo conjunto de cuatro imágenes de test, la ordenación de las variantes no es fiable, como se ve en la segunda parte, donde el orden de las conexiones cambia y la combinación pasa de ser la peor a la mejor. Por eso era necesario un segundo dataset.
+
+\subsection{Combinación de canales y conexiones \emph{skip}}
+
+Elegimos la reducción de canales de menor tamaño aceptable, $(8,16,32,64,128)$, y la combinación de \emph{skip} aceptable con menos conexiones y mayor Dice, $(0,1,0,0)$. Por separado ambas cumplen la tolerancia, pero juntas el resultado se hunde (Tabla~\ref{tab:combinada}, Figura~\ref{fig:combbarras}).
+
+\begin{table}[H]
+\centering
+\small
+\caption{Efecto conjunto de canales y \emph{skip} (test original).}
+\label{tab:combinada}
+\begin{tabular}{llrr}
+\toprule
+Variante & Canales & Dice & IoU \\
+\midrule
+Base & 64-128-256-512-1024, $(1,1,1,1)$ & 0,9862 & 0,9728 \\
+Canales & 8-16-32-64-128, $(1,1,1,1)$ & 0,9855 & 0,9713 \\
+\emph{Skip} & 64-128-256-512-1024, $(0,1,0,0)$ & 0,9876 & 0,9754 \\
+Canales + \emph{skip} & 8-16-32-64-128, $(0,1,0,0)$ & \textbf{0,2485} & \textbf{0,1419} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{p1_combinada_barras.png}
+\caption{Comparación de las cuatro variantes de la Tabla~\ref{tab:combinada}.}
+\label{fig:combbarras}
+\end{figure}
+
+La combinación predice casi toda la imagen como moneda. En el conjunto original, las simplificaciones, que por separado son inocuas, no son aditivas. Una explicación plausible es un sesgo de salida que supera el umbral en casi todos los píxeles, pero con este conjunto no es posible comprobarlo: requeriría reentrenar y analizar la salida continua de la red.
+
+\paragraph{Conclusión de la primera parte.} La U-Net está muy sobredimensionada para este conjunto (el 1{,}6\,\% de los parámetros basta). Las conexiones \emph{skip} tienen efectos desiguales, y sus combinaciones no son predecibles a partir de las pruebas aisladas. Con cuatro imágenes de test, sin embargo, estas conclusiones son provisionales.
+
+%------------------------------------------------------------------
+\section{Justificación del cambio de dataset}
+
+Los resultados de la primera parte no bastan para sacar conclusiones, por cuatro motivos:
 \begin{itemize}
-\item Primera parte: \texttt{primera\_parte-dataset\_original.ipynb}.
-\item Segunda parte: \texttt{segunda\_parte-dataset\_ampliado.ipynb}.
-\item Explicación y evaluación base: \texttt{evaluacion\_modelo\_base.ipynb}.
-\item Código de referencia: \texttt{codigo\_referencia.ipynb}.
+\item El test está saturado: la base ya obtiene $0{,}986$ de Dice y casi todas las variantes superan $0{,}95$, así que apenas distinguen configuraciones.
+\item Con cuatro imágenes, un solo error cambia mucho la puntuación global.
+\item La puntuación no varía de forma gradual (por ejemplo, la escala del 75\,\%), y con una ejecución por punto no sabemos si el efecto es real.
+\item Todas las imágenes son de la misma escena, y el billete de test no aparece en el entrenamiento.
 \end{itemize}
 
-\section*{Referencia del dataset}
+Buscamos un dataset con más escenas y casos más difíciles. Elegimos \emph{Labeled Images of Sand and Coins v2} \cite{buscombe2022} porque tiene máscaras binarias listas, licencia CC BY 4.0, no requiere registro y muestra monedas sobre arena, un fondo distinto del original. Lo usamos por separado del original para no mezclar dominios.
 
-Buscombe, D. (2022). \textit{Labeled Images of Sand and Coins v2}. Zenodo. \url{https://doi.org/10.5281/zenodo.6232246}.
+%------------------------------------------------------------------
+\section{Segunda parte: Sand \& Coins v2}
+
+\subsection{Protocolo}
+
+Seleccionamos visualmente 56 imágenes homogéneas del dataset (el listado está en el fichero de selección incluido en \texttt{data/}). Hacemos una partición fija 80/20 con semilla 42: 44 imágenes para entrenar y 12 para test. Redimensionamos a $256\times256$ y entrenamos 100 épocas. Las siete variantes se fijaron antes de consultar el test.
+
+Comparamos la base con dos reducciones de canales (12,5\,\% y 3,125\,\%), la mejor y la peor configuración de \emph{skip} de la primera parte, la \emph{skip} elegida para la combinación y la combinación final. Elegimos estas variantes por un tema logístico y de gestión de recursos: el entrenamiento con 4 imágenes ya fue bastante largo, por lo que vemos totalmente inviable hacer lo mismo para este dataset con practicamente 10 veces más imágenes con las que entrenar (es por ello también que se reduce el número de épocas en las que entrenamos en esta segunda parte).
+
+\subsection{Resultados}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Variantes sobre Sand \& Coins v2 (test de 12 imágenes).}
+\label{tab:p2}
+\begin{tabular}{llrrr}
+\toprule
+Variante & Canales, skip & Parámetros & Dice & IoU \\
+\midrule
+Base & 64-...-1024, $(1,1,1,1)$ & 31.043.521 & 0,8833 & 0,7909 \\
+Canales 12,5\,\% & 8-...-128, $(1,1,1,1)$ & 487.289 & 0,6267 & 0,4564 \\
+Canales 3,125\,\% & 2-...-32, $(1,1,1,1)$ & 30.935 & 0,6413 & 0,4720 \\
+Mejor \emph{skip} previo & 64-...-1024, $(0,1,0,1)$ & 28.536.769 & 0,6786 & 0,5136 \\
+Peor \emph{skip} previo & 64-...-1024, $(0,0,1,1)$ & 28.094.401 & 0,8431 & 0,7288 \\
+\emph{Skip} combinado & 64-...-1024, $(0,1,0,0)$ & 28.499.905 & 0,8087 & 0,6788 \\
+Canales 12,5\,\% + \emph{skip} & 8-...-128, $(0,1,0,0)$ & 447.545 & \textbf{0,8868} & \textbf{0,7967} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{p2_barras.png}
+\caption{Dice e IoU globales de las siete variantes en Sand \& Coins v2.}
+\label{fig:p2barras}
+\end{figure}
+
+La combinación compacta obtiene el mayor Dice ($0{,}8868$, frente a $0{,}8833$ de la base) con el 1{,}4\,\% de los parámetros. Ninguna de sus piezas por separado llega a ese valor, y el orden de las variantes no coincide con el de la primera parte: la combinación, que fue la peor en el original, es aquí la mejor. La reducción aislada de canales empeora mucho, con 5 de las 12 imágenes a Dice 0.
+
+¿Por qué la combinación funciona aquí? Con 44 imágenes de entrenamiento, la reducción a 12,5\,\% sola termina el entrenamiento con una pérdida inestable (de $0{,}0054$ en la época 90 pasa a $0{,}0101$ en la 100), y esa última época determina el resultado. La combinación con $(0,1,0,0)$ tiene menos parámetros y un único camino directo de skip, y su pérdida final es la más baja de las siete variantes ($0{,}0023$). Una explicación plausible es que ambas simplificaciones reducen la capacidad de la red para memorizar un conjunto pequeño, y que la red combinada llega a una solución más estable. No basta con tener pocos parámetros: la variante de 3,125\,\% tiene casi los mismos y rinde peor. Dado que la diferencia con la base ($0{,}0035$ de Dice) es pequeña, y que cada variante se entrenó una vez con 12 imágenes de test, no podemos afirmar que la combinación sea mejor, solo que en este conjunto no empeora.
+
+La Figura~\ref{fig:p2vis} muestra un caso visual. La moneda de \texttt{AS-2-C} ocupa pocos píxeles, y varias variantes no la detectan. La base y la variante compacta sí la segmentan.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{p2_visual_AS-2-C.png}
+\caption{Imagen \texttt{AS-2-C}. Filas: base; canales 12,5\,\%; canales 3,125\,\%; skip $(0,1,0,1)$; skip $(0,0,1,1)$; skip $(0,1,0,0)$; combinada.}
+\label{fig:p2vis}
+\end{figure}
+
+%------------------------------------------------------------------
+\section{Conclusiones}
+
+\begin{itemize}
+\item La U-Net base segmenta bien el conjunto original ($0{,}986$ de Dice), y la reducción a 8-16-32-64-128 canales mantiene ese resultado con el 1{,}6\,\% de los parámetros.
+\item Las conexiones \emph{skip} tienen efectos desiguales: $d_2$ es la más importante, y las de baja resolución transmiten el contexto que el decoder necesita. En el conjunto original, las simplificaciones combinadas no son aditivas.
+\item En el segundo dataset, la variante compacta con una sola conexión iguala y supera ligeramente a la base, pero las variantes aisladas rinden peor. El orden de los resultados depende del conjunto de datos.
+\item Introducir el segundo dataset fue una decisión que no exigía el enunciado, pero resultó decisiva: en él cambió el orden de las variantes y la combinación pasó de ser la peor a la mejor. Las conclusiones de un único conjunto pequeño no son generalizables.
+\item Limitaciones: cada variante se entrenó una vez, sin repetir semillas ni usar validación; los conjuntos de test tienen 4 y 12 imágenes. Por eso los resultados son exploratorios y no permiten generalizar.
+\end{itemize}
+
+\begin{thebibliography}{9}
+\bibitem{buscombe2022} Buscombe, D. (2022). \emph{Labeled Images of Sand and Coins v2}. Zenodo. \url{https://doi.org/10.5281/zenodo.6232246}. Licencia CC BY 4.0.
+\end{thebibliography}
 
 \end{document}
