@@ -140,7 +140,7 @@ Antes de redactar la memoria, queda revisar visualmente los casos importantes ya
 La segunda parte usa el dataset externo por separado, sin añadirlo a `images/` ni a `test/`. Los datos se guardan en `data/sand_coins_v2/`, carpeta excluida de Git. Se verificaron los MD5 de Zenodo y hay 179 parejas imagen-máscara coincidentes.
 
 - Partición determinista 80/20 con semilla 42: 143 imágenes de entrenamiento y 36 de test. Las configuraciones quedan fijadas antes de consultar el test; no se usa el test para parar entrenamiento ni elegir hiperparámetros.
-- Las imágenes y máscaras se redimensionan a 512 × 512. Las máscaras JPEG se umbralizan a 128 para recuperar las etiquetas binarias.
+- Las imágenes y máscaras se redimensionan a 256 × 256 para mantener manejable el tiempo de ejecución. Todas las variantes de la segunda parte usan la misma resolución. Las máscaras JPEG se umbralizan a 128 para recuperar las etiquetas binarias.
 - Se mantienen MSE, Adam, tamaño de lote 2 y 100 épocas para cada configuración. No se añade aumento de datos para que la comparación siga siendo sencilla.
 - Se comparan siete variantes: base; canales al 12,5 %; canales al 3,125 % (límite fallido observado en la primera parte); mejor y peor configuración *skip* observadas; configuración *skip* usada en la combinación seleccionada; y esa combinación de canales y *skip*.
 - La segunda parte se ejecuta en `practica3_unet_sand_coins.ipynb`; las salidas se guardan al terminar cada celda. Si los resultados siguen siendo ambiguos, se considerará ampliar el barrido o repetir semillas.
