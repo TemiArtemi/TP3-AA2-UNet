@@ -133,7 +133,7 @@ La combinación empeoró mucho respecto a cada cambio aislado. Es un resultado q
 
 La primera parte queda cerrada como estudio exploratorio del conjunto original de ocho imágenes: se entrenó la base, se redujeron canales hasta la primera predicción vacía, se evaluaron las 16 combinaciones *skip* y se comparó una combinación de ambas simplificaciones. No se extraen conclusiones generales por el tamaño del conjunto y por haberse entrenado cada variante una sola vez. Las cuatro escalas que se entrenaron por error después del primer caso vacío se mantienen documentadas, pero excluidas del análisis.
 
-Antes de redactar la memoria, queda revisar visualmente los casos importantes ya guardados en el cuaderno y dejar la gráfica de canales alineada con el límite válido. No es necesario volver a entrenar toda la primera parte.
+En la primera parte, la gráfica guardada todavía muestra las cuatro escalas ejecutadas por error después del primer caso vacío; el código corregido ya detiene la reducción. En la memoria esas cuatro escalas se excluyen del análisis. No es necesario volver a entrenar toda la primera parte.
 
 ## Inicio de la segunda parte
 
@@ -144,3 +144,23 @@ La segunda parte usa el dataset externo por separado, sin añadirlo a `images/` 
 - Se mantienen MSE, Adam, tamaño de lote 2 y 100 épocas para cada configuración. No se añade aumento de datos para que la comparación siga siendo sencilla.
 - Se comparan siete variantes: base; canales al 12,5 %; canales al 3,125 % (límite fallido observado en la primera parte); mejor y peor configuración *skip* observadas; configuración *skip* usada en la combinación seleccionada; y esa combinación de canales y *skip*.
 - La segunda parte se ejecuta en `practica3_unet_sand_coins.ipynb`; las salidas se guardan al terminar cada celda. Si los resultados siguen siendo ambiguos, se considerará ampliar el barrido o repetir semillas.
+
+### Ejecución
+
+Se ejecutaron las 19 celdas del cuaderno nuevo; las siete configuraciones completaron 100 épocas y no hubo errores. El gráfico y tres comparaciones visuales de los mismos ejemplos de test quedaron guardados en el cuaderno.
+
+### Resultados de la segunda parte
+
+La ejecución completa terminó las siete configuraciones a 100 épocas; todas las celdas guardaron salida y no hubo errores. El test fijo tiene 12 imágenes.
+
+| Variante | Canales | *Skip* (`d1`–`d4`) | Parámetros | Pérdida train final | Dice test | IoU test |
+|---|---|---|---:|---:|---:|---:|
+| Base | 64-128-256-512-1024 | `(1, 1, 1, 1)` | 31.043.521 | 0,005483 | 0,8833 | 0,7909 |
+| Canales 12,5 % | 8-16-32-64-128 | `(1, 1, 1, 1)` | 487.289 | 0,010139 | 0,6267 | 0,4564 |
+| Canales 3,125 % | 2-4-8-16-32 | `(1, 1, 1, 1)` | 30.935 | 0,005716 | 0,6413 | 0,4720 |
+| Mejor *skip* de primera parte | 64-128-256-512-1024 | `(0, 1, 0, 1)` | 28.536.769 | 0,005117 | 0,6786 | 0,5136 |
+| Peor *skip* de primera parte | 64-128-256-512-1024 | `(0, 0, 1, 1)` | 28.094.401 | 0,004000 | 0,8431 | 0,7288 |
+| *Skip* elegido para combinación | 64-128-256-512-1024 | `(0, 1, 0, 0)` | 28.499.905 | 0,002593 | 0,8087 | 0,6788 |
+| Canales 12,5 % + *skip* | 8-16-32-64-128 | `(0, 1, 0, 0)` | 447.545 | 0,002316 | **0,8868** | **0,7967** |
+
+La combinación compacta quedó cerca de la base y obtuvo la puntuación más alta de esta tanda, con alrededor del 1,4 % de los parámetros base. Las dos reducciones de canales aisladas rindieron peor; los resultados *skip* mejores y peores de la primera parte no conservaron ese orden. Es una inversión respecto a la primera parte, por lo que las conclusiones siguen siendo exploratorias: son 12 imágenes de test, una ejecución por variante y un subconjunto filtrado por similitud visual por el usuario.

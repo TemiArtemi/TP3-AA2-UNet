@@ -33,7 +33,7 @@ Selecciona el kernel `TP3 U-Net`. La primera celda del cuaderno muestra Python, 
 
 ## Ejecutar la práctica
 
-Ejecuta `python run_notebook.py` para ejecutar `practica3_unet.ipynb` en orden y guardar el cuaderno después de cada celda de código. La segunda parte se ejecuta con `python run_notebook.py practica3_unet_sand_coins.ipynb`. El enunciado y el cuaderno `nb-09-U-net.ipynb` del profesor se conservan como referencia.
+Ejecuta `python run_notebook.py` para ejecutar `practica3_unet.ipynb` en orden y guardar el cuaderno después de cada celda de código. La segunda parte se ejecuta con `python run_notebook.py practica3_unet_sand_coins.ipynb`. La memoria breve está en `memoria_practica3.tex`. El enunciado y el cuaderno `nb-09-U-net.ipynb` del profesor se conservan como referencia.
 
 ## Dataset externo
 
