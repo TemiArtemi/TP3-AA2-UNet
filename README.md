@@ -33,8 +33,8 @@ Selecciona el kernel `TP3 U-Net`. La primera celda del cuaderno muestra Python, 
 
 ## Ejecutar la práctica
 
-Abre `practica3_unet.ipynb` y ejecuta las celdas en orden. La celda de entrenamiento queda para ejecución manual. El enunciado y el cuaderno `nb-09-U-net.ipynb` del profesor se conservan como referencia.
+Ejecuta `python run_notebook.py` para ejecutar `practica3_unet.ipynb` en orden y guardar el cuaderno después de cada celda de código. El enunciado y el cuaderno `nb-09-U-net.ipynb` del profesor se conservan como referencia.
 
-El punto 2 entrena redes con escalas desde `0.75` hasta `0.001953125`, e imprime parámetros, Dice e IoU por muestra y globales. La variable `model` conserva la U-Net base; cada variante se crea en `model_reducido`. El kernel y las semillas no se reinician. El punto 3 usa los canales base y cambia progresivamente `SKIP_CONNECTIONS`, cuyos valores corresponden a `d1`, `d2`, `d3` y `d4`: `(True, True, True, False)`, `(True, True, False, False)`, `(True, False, False, False)` y `(False, False, False, False)`. La base con todas las conexiones se toma del punto 1.
+El punto 2 reduce los canales hasta la primera configuración con Dice global cero. La gráfica muestra el porcentaje entero de canales conservados respecto a la U-Net base. El punto 3 evalúa las 16 combinaciones de `d1`, `d2`, `d3` y `d4`; `(1, 1, 1, 1)` corresponde a la base, y el gráfico compara Dice e IoU con barras. El punto 4 combina la mayor reducción y la ablación de conexiones que mantienen ambas métricas a menos de 0,02 de la base, y las compara por separado y juntas. Las visualizaciones adicionales usan `money_008` para mostrar el mismo caso difícil en los modelos destacados.
 
 El cuaderno evalúa las cuatro imágenes de test, incluida `money_008.png`, cuya máscara ya se ha corregido.
