@@ -51,7 +51,7 @@ El cuaderno `nb-09-U-net.ipynb` del profesor se mantiene como referencia de arqu
 
 - [Labeled Images of Sand and Coins v2](https://doi.org/10.5281/zenodo.6232246): 179 imágenes con máscaras binarias listas, licencia CC BY 4.0; fondo de arena.
 - [Brazilian Coin Detection Dataset](https://ieee-dataport.org/open-access/brazilian-coin-detection-dataset): hasta 6.021 imágenes con círculos y polígonos convertibles a máscaras, licencia CC BY 4.0; requiere cuenta y tiene fondo blanco controlado.
-- Decisión: no incorporar datos externos todavía. El siguiente objetivo es el estudio de canales y *skip connections* del enunciado; las imágenes actuales bastan para una comparación exploratoria, aunque el conjunto sea pequeño.
+- Decisión inicial: no incorporar datos externos durante el estudio de la primera parte. Al cerrarla, se acuerda ampliar el proyecto con un dataset externo; falta confirmar cuál de los dos candidatos se usará.
 
 ## Cambios actuales en el cuaderno
 
@@ -128,6 +128,12 @@ La regla de selección aceptó una caída máxima de 0,02 en ambas métricas. El
 
 La combinación empeoró mucho respecto a cada cambio aislado. Es un resultado que conviene analizar visualmente, no una prueba concluyente: cada configuración se entrenó una vez y el conjunto solo tiene cuatro imágenes de test. Las puntuaciones no son monótonas y las diferencias pequeñas son especialmente inciertas.
 
-## Recomendación para completar la práctica
+## Cierre de la primera parte
 
-El enunciado pide presentar la base, observarla visualmente, reducir canales progresivamente y estudiar la ablación de conexiones *skip*. El estudio conjunto es una ampliación acordada. El próximo trabajo recomendado es revisar las imágenes guardadas de `money_008` para la base, la reducción de 12,5 %, la primera predicción vacía, los extremos del estudio de *skip* y la combinación del punto 4. Después, preparar la memoria explicando que los resultados son exploratorios y separar el límite válido de canales de las cuatro escalas ejecutadas accidentalmente. No hace falta volver a entrenar todas las configuraciones para cumplir el enunciado.
+La primera parte queda cerrada como estudio exploratorio del conjunto original de ocho imágenes: se entrenó la base, se redujeron canales hasta la primera predicción vacía, se evaluaron las 16 combinaciones *skip* y se comparó una combinación de ambas simplificaciones. No se extraen conclusiones generales por el tamaño del conjunto y por haberse entrenado cada variante una sola vez. Las cuatro escalas que se entrenaron por error después del primer caso vacío se mantienen documentadas, pero excluidas del análisis.
+
+Antes de redactar la memoria, queda revisar visualmente los casos importantes ya guardados en el cuaderno y dejar la gráfica de canales alineada con el límite válido. No es necesario volver a entrenar toda la primera parte.
+
+## Inicio de la segunda parte
+
+La segunda parte ampliará la evaluación con un dataset externo. Los candidatos y sus características están en “Datasets adicionales investigados”. La decisión inicial de no añadir datos correspondía a la primera parte; falta registrar la selección del dataset para la segunda.
