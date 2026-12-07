@@ -8,7 +8,7 @@ Registro breve del trabajo y de las decisiones para preparar después la memoria
 2. Reducir progresivamente los canales y observar cuándo empeoran los resultados.
 3. Quitar progresivamente las conexiones *skip* y estudiar su efecto.
 
-El cuaderno `nb-09-U-net.ipynb` del profesor se mantiene como referencia de arquitectura y entrenamiento.
+El cuaderno `codigo_referencia.ipynb` conserva la referencia del profesor para arquitectura y entrenamiento.
 
 ## Datos
 
@@ -61,8 +61,9 @@ El cuaderno `nb-09-U-net.ipynb` del profesor se mantiene como referencia de arqu
 - El punto 2 reduce canales y expresa el porcentaje respecto a la base. El código corregido detiene la siguiente ejecución cuando no se predice ningún píxel positivo.
 - El punto 3 presenta las 16 combinaciones de `d1`, `d2`, `d3` y `d4`; la base `(1, 1, 1, 1)` se reutiliza como referencia.
 - El punto 4 compara la base, la configuración elegida de canales, la configuración elegida de *skips* y ambas juntas. Para elegir variantes se usa una tolerancia de 0,02 en Dice e IoU respecto a la base.
-- `run_notebook.py` ejecuta las celdas en orden y guarda el cuaderno tras cada celda de código. Las celdas de entrenamiento usan 200 épocas.
+- `run_notebook.py` ejecuta las celdas en orden y guarda el cuaderno tras cada celda de código. Las celdas de entrenamiento de la primera parte usan 200 épocas.
 - El cuaderno no contiene comentarios en el código; las explicaciones y decisiones están en celdas Markdown.
+- `evaluacion_modelo_base.ipynb` es el cuaderno breve para explicar la arquitectura y evaluar la U-Net base. Expone las tuplas `CHANNELS` y `SKIP_CONNECTIONS`, entrena 200 épocas y reproduce Dice/IoU global de 0,9862/0,9728 en el conjunto original.
 
 ## Resultados de la ejecución completa
 
@@ -143,7 +144,7 @@ La segunda parte usa el dataset externo por separado, sin añadirlo a `images/` 
 - Las imágenes y máscaras se redimensionan a 256 × 256 para mantener manejable el tiempo de ejecución. Todas las variantes de la segunda parte usan la misma resolución. Las máscaras JPEG se umbralizan a 128 para recuperar las etiquetas binarias.
 - Se mantienen MSE, Adam, tamaño de lote 2 y 100 épocas para cada configuración. No se añade aumento de datos para que la comparación siga siendo sencilla.
 - Se comparan siete variantes: base; canales al 12,5 %; canales al 3,125 % (límite fallido observado en la primera parte); mejor y peor configuración *skip* observadas; configuración *skip* usada en la combinación seleccionada; y esa combinación de canales y *skip*.
-- La segunda parte se ejecuta en `practica3_unet_sand_coins.ipynb`; las salidas se guardan al terminar cada celda. Si los resultados siguen siendo ambiguos, se considerará ampliar el barrido o repetir semillas.
+- La segunda parte se ejecuta en `segunda_parte-dataset_ampliado.ipynb`; las salidas se guardan al terminar cada celda. Si los resultados siguen siendo ambiguos, se considerará ampliar el barrido o repetir semillas.
 
 ### Ejecución
 

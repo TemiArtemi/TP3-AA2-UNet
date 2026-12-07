@@ -33,12 +33,12 @@ Selecciona el kernel `TP3 U-Net`. La primera celda del cuaderno muestra Python, 
 
 ## Ejecutar la práctica
 
-Ejecuta `python run_notebook.py` para ejecutar `practica3_unet.ipynb` en orden y guardar el cuaderno después de cada celda de código. La segunda parte se ejecuta con `python run_notebook.py practica3_unet_sand_coins.ipynb`. La memoria breve está en `memoria_practica3.tex`. El enunciado y el cuaderno `nb-09-U-net.ipynb` del profesor se conservan como referencia.
+Ejecuta `python run_notebook.py` para ejecutar `primera_parte-dataset_original.ipynb` en orden y guardar el cuaderno después de cada celda de código. La segunda parte se ejecuta con `python run_notebook.py segunda_parte-dataset_ampliado.ipynb`, y el cuaderno breve con `python run_notebook.py evaluacion_modelo_base.ipynb`. `codigo_referencia.ipynb` conserva el cuaderno del profesor. La memoria está en `memoria_practica3.tex` y su PDF en `memoria_practica3.pdf`.
 
 ## Dataset externo
 
 La segunda parte usa [Labeled Images of Sand and Coins v2](https://doi.org/10.5281/zenodo.6232246), con licencia CC BY 4.0. El dataset no se versiona. Descarga `images.zip` y `masks.zip` desde Zenodo y extráelos en `data/sand_coins_v2/images/` y `data/sand_coins_v2/masks/`. El cuaderno toma de esas carpetas solo los nombres de `data/sand_coins_v2_selection.txt`, usa una partición fija 80/20 y evalúa siete variantes seleccionadas en la primera parte a 256 × 256.
 
-El punto 2 reduce los canales hasta la primera configuración con Dice global cero. La gráfica muestra el porcentaje entero de canales conservados respecto a la U-Net base. El punto 3 evalúa las 16 combinaciones de `d1`, `d2`, `d3` y `d4`; `(1, 1, 1, 1)` corresponde a la base, y el gráfico compara Dice e IoU con barras. El punto 4 combina la mayor reducción y la ablación de conexiones que mantienen ambas métricas a menos de 0,02 de la base, y las compara por separado y juntas. Las visualizaciones adicionales usan `money_008` para mostrar el mismo caso difícil en los modelos destacados.
+El cuaderno `primera_parte-dataset_original.ipynb` reduce los canales hasta la primera configuración con Dice global cero y prueba las 16 combinaciones de `d1`, `d2`, `d3` y `d4`; el punto 4 compara una reducción, una ablación *skip* y su combinación. El cuaderno `segunda_parte-dataset_ampliado.ipynb` evalúa siete variantes en un subconjunto del dataset externo.
 
-El cuaderno evalúa las cuatro imágenes de test, incluida `money_008.png`, cuya máscara ya se ha corregido.
+La primera parte evalúa las cuatro imágenes de test originales, incluida `money_008.png`, cuya máscara ya se ha corregido.
