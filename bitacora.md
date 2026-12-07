@@ -49,7 +49,7 @@ El cuaderno `nb-09-U-net.ipynb` del profesor se mantiene como referencia de arqu
 
 ## Datasets adicionales investigados
 
-- [Labeled Images of Sand and Coins v2](https://doi.org/10.5281/zenodo.6232246): 179 imágenes JPEG y 179 máscaras binarias JPEG listas, licencia CC BY 4.0; fondo de arena. Los archivos ZIP pesan 472.196.110 y 2.975.280 bytes. Las máscaras usan blanco para moneda y negro para fondo; por la compresión JPEG se umbralizan a 128.
+- [Labeled Images of Sand and Coins v2](https://doi.org/10.5281/zenodo.6232246): 179 imágenes JPEG y 179 máscaras binarias JPEG listas, licencia CC BY 4.0; fondo de arena. Los archivos ZIP originales pesan 472.196.110 y 2.975.280 bytes. Las máscaras usan blanco para moneda y negro para fondo; por la compresión JPEG se umbralizan a 128.
 - [Brazilian Coin Detection Dataset](https://ieee-dataport.org/open-access/brazilian-coin-detection-dataset): hasta 6.021 imágenes con círculos y polígonos convertibles a máscaras, licencia CC BY 4.0; requiere cuenta y tiene fondo blanco controlado.
 - Decisión inicial: no incorporar datos externos durante la primera parte. Para la segunda se elige `Labeled Images of Sand and Coins v2`, por incluir máscaras listas y no requerir cuenta. Se mantiene separado del conjunto original para no mezclar dominios.
 - Cita: Buscombe, D. (2022). *Labeled Images of Sand and Coins v2*. Zenodo. https://doi.org/10.5281/zenodo.6232246
@@ -137,9 +137,9 @@ Antes de redactar la memoria, queda revisar visualmente los casos importantes ya
 
 ## Inicio de la segunda parte
 
-La segunda parte usa el dataset externo por separado, sin añadirlo a `images/` ni a `test/`. Los datos se guardan en `data/sand_coins_v2/`, carpeta excluida de Git. Se verificaron los MD5 de Zenodo y hay 179 parejas imagen-máscara coincidentes.
+La segunda parte usa el dataset externo por separado, sin añadirlo a `images/` ni a `test/`. Los datos se guardan en `data/sand_coins_v2/`, carpeta excluida de Git. Se verificaron los MD5 de Zenodo. El usuario seleccionó 56 imágenes visualmente similares; sus nombres quedan en `data/sand_coins_v2_selection.txt`. Se eliminaron del directorio extraído las 123 máscaras sin imagen correspondiente. Los ZIP originales permanecen intactos para poder recuperar el dataset completo.
 
-- Partición determinista 80/20 con semilla 42: 143 imágenes de entrenamiento y 36 de test. Las configuraciones quedan fijadas antes de consultar el test; no se usa el test para parar entrenamiento ni elegir hiperparámetros.
+- Partición determinista 80/20 con semilla 42: 44 imágenes de entrenamiento y 12 de test. Las configuraciones quedan fijadas antes de consultar el test; no se usa el test para parar entrenamiento ni elegir hiperparámetros.
 - Las imágenes y máscaras se redimensionan a 256 × 256 para mantener manejable el tiempo de ejecución. Todas las variantes de la segunda parte usan la misma resolución. Las máscaras JPEG se umbralizan a 128 para recuperar las etiquetas binarias.
 - Se mantienen MSE, Adam, tamaño de lote 2 y 100 épocas para cada configuración. No se añade aumento de datos para que la comparación siga siendo sencilla.
 - Se comparan siete variantes: base; canales al 12,5 %; canales al 3,125 % (límite fallido observado en la primera parte); mejor y peor configuración *skip* observadas; configuración *skip* usada en la combinación seleccionada; y esa combinación de canales y *skip*.
