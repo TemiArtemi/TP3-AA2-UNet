@@ -35,6 +35,8 @@ Selecciona el kernel `TP3 U-Net`. La primera celda del cuaderno muestra Python, 
 
 Ejecuta `python run_notebook.py` para ejecutar `primera_parte-dataset_original.ipynb` en orden y guardar el cuaderno después de cada celda de código. La segunda parte se ejecuta con `python run_notebook.py segunda_parte-dataset_ampliado.ipynb`, y el cuaderno breve con `python run_notebook.py evaluacion_modelo_base.ipynb`. `codigo_referencia.ipynb` conserva el cuaderno del profesor. La memoria está en `memoria_practica3.tex` y su PDF en `memoria_practica3.pdf`.
 
+Para regenerar el PDF con Tectonic disponible en `PATH`: `tectonic memoria_practica3.tex`. En este equipo se instaló Tectonic 0.17.0 en `%LOCALAPPDATA%\Programs\Tectonic`; en PowerShell se puede ejecutar con `& "$env:LOCALAPPDATA\Programs\Tectonic\tectonic.exe" memoria_practica3.tex`.
+
 ## Dataset externo
 
 La segunda parte usa [Labeled Images of Sand and Coins v2](https://doi.org/10.5281/zenodo.6232246), con licencia CC BY 4.0. El dataset no se versiona. Descarga `images.zip` y `masks.zip` desde Zenodo y extráelos en `data/sand_coins_v2/images/` y `data/sand_coins_v2/masks/`. El cuaderno toma de esas carpetas solo los nombres de `data/sand_coins_v2_selection.txt`, usa una partición fija 80/20 y evalúa siete variantes seleccionadas en la primera parte a 256 × 256.
